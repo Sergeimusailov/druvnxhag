@@ -107,6 +107,7 @@
 | `js/catalog/frames.figma.js` | `FRAMES_FIGMA`: 30 рамок по макету Figma (`fr-01…30`) на CSS и SVG — сейчас в игре |
 | `js/catalog/frames.figma.data.js` | векторные данные рамок из Figma: SVG рамок и матрицы радиальных градиентов. Не править руками |
 | `build/catalog-previews.cjs` | превью для этой документации: картинки рубашек и таблицы вверху |
+| `build/export-backs-svg.cjs` | выгрузка рубашек в SVG для Figma → `export/backs-svg/` (по одной и общим листом) |
 | `js/catalog/frames.generated.js` | `FRAMES_GENERATED`: сгенерированные рамки. **Руками не править** |
 | `build/gen-frames.mjs` | генератор рамок: `npm run gen:frames` |
 | `js/catalog/backs.js` | `BACK_CATALOG`: рубашки, отрисовка фона и узора, `html()` |
