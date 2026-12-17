@@ -18,6 +18,8 @@ import '../../css/cosmetics24.css';
 import '../../css/profile24.css';
 import '../../css/v3.css';
 import '../../css/event.css';
+import '../../css/v2-snow.css';
+import '../effects/v2-snow.js';
 // Скрипты страницы — одним общим скриптом в прежнем порядке (build/legacy-scripts-loader.cjs):
 // у них общие функции и переменные, как у обычных <script> на странице.
 import './v2.scripts.json';

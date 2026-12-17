@@ -1,0 +1,38 @@
+/* Общий фон версии 2: почти чёрный, с тихими фиолетовыми пятнами.
+   Три Canvas-слоя неподвижны относительно вьюпорта и не перехватывают ввод. */
+
+:root:not([data-app="3"]) .v2-bg-fixed {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 75% 42% at 8% 14%, rgba(103, 52, 168, 0.13), transparent 72%),
+    radial-gradient(ellipse 68% 38% at 96% 70%, rgba(83, 38, 142, 0.1), transparent 74%),
+    radial-gradient(ellipse 48% 28% at 52% 105%, rgba(114, 58, 176, 0.07), transparent 76%),
+    #020204;
+}
+
+.v2-snow-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.v2-snow-back {
+  z-index: 1;
+  filter: blur(0.3px);
+}
+
+.v2-snow-middle {
+  z-index: 2;
+}
+
+.v2-snow-front {
+  z-index: 3;
+  filter: blur(0.15px);
+}
+
+[data-app="3"] .v2-snow-layer {
+  display: none;
+}
