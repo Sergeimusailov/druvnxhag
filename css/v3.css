@@ -8,6 +8,10 @@
   display: revert !important;
 }
 
+[data-app="3"] img.v2-logo.v3-only {
+  display: block !important;
+}
+
 [data-app="3"] .v3-entries.v3-only {
   display: flex !important;
 }
