@@ -217,6 +217,10 @@ a {
   max-width: 100%;
 }
 
+#v2Logo {
+  width: 320px;
+}
+
 .v2-subtitle {
   margin-top: 12px;
   width: 311px;
