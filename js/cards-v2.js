@@ -20,11 +20,22 @@
 
   const byName = (name) => CARD_ROSTER.find((c) => c.name === name);
 
-  // коллекции: у каждой карты своя (card.col) — овощная, фруктовая,
-  // новогодняя; идут подряд в этом порядке. Внутри — открытые от эпических
-  // к обычным, неоткрытые в конце
+  // В основной версии коллекции тематические (card.col). В 2.1 те же три
+  // раздела группируют карты по редкости: обычные, редкие, эпические.
   const COLLECTION_IDS = ['veg', 'fruit', 'ny'];
+  const DEC_COLLECTIONS = [
+    { id: 'green', name: 'Обычная' },
+    { id: 'blue', name: 'Редкая' },
+    { id: 'purple', name: 'Эпическая' },
+  ];
   const RARITY_ORDER = ['purple', 'blue', 'green'];
+  if (isDecember()) {
+    collectionEls.forEach((grid, i) => {
+      const group = DEC_COLLECTIONS[i];
+      grid.parentElement.dataset.collection = group.id;
+      grid.parentElement.querySelector('b').textContent = group.name;
+    });
+  }
   // где получить закрытую карту: через одну — за задания или в сундуках магазина
   const unlockSource = (card) => (CARD_ROSTER.indexOf(card) % 2 ? 'shop' : 'tasks');
 
@@ -196,9 +207,10 @@
     // неоткрытые — в конце коллекции, затемнены, с замком; тап — подсказка,
     // как получить, и кнопка перехода в нужный раздел
     const owned = ownedCardNames();
-    COLLECTION_IDS.forEach((id, i) => {
+    const collectionIds = isDecember() ? DEC_COLLECTIONS.map((group) => group.id) : COLLECTION_IDS;
+    collectionIds.forEach((id, i) => {
       const grid = collectionEls[i];
-      const cards = CARD_ROSTER.filter((c) => c.col === id)
+      const cards = CARD_ROSTER.filter((c) => isDecember() ? cardRarity(c) === id : c.col === id)
         .sort((a, b) => (owned.has(b.name) - owned.has(a.name))
           || RARITY_ORDER.indexOf(cardRarity(a)) - RARITY_ORDER.indexOf(cardRarity(b)));
       grid.parentElement.querySelector('[data-count]').textContent = `открыто ${cards.filter((c) => owned.has(c.name)).length} из ${cards.length}`;
@@ -289,17 +301,14 @@
       const color = RARITIES[rarity].color;
       document.getElementById('cardSheetLockText').textContent = 'Создайте её из осколков или получите другим способом';
       decCraft.hidden = false;
-      decCraft.style.setProperty('--craft-color', color);
-      decCraft.innerHTML = `
-        <div class="dec-craft-balance"><img src="${decShardAsset(rarity)}" alt=""><b>${balance} / ${cost}</b><span>осколков</span></div>
-        <div class="dec-craft-track" aria-label="Прогресс создания"><span class="dec-craft-fill" style="--craft-progress:${Math.min(100, balance / cost * 100)}%"></span></div>`;
+      decCraft.innerHTML = `<div class="dec-craft-balance"><img src="${decShardAsset(rarity)}" alt=""><b>${balance}</b><span>осколков</span></div>`;
       sheetCard.style.setProperty('--craft-color', color);
       sheetBtn.disabled = balance < cost;
       sheetBtn.innerHTML = `Создать за ${cost}<img class="dec-btn-shard" src="${decShardAsset(rarity)}" alt="">`;
       if (balance < cost) sheetHint.textContent = `Не хватает ещё ${cost - balance}`;
       decCraftSource.hidden = false;
-      decCraftSource.textContent = tip.action.label;
-      decCraftSource.onclick = () => { closeCard(); tip.action.onClick(); };
+      decCraftSource.textContent = 'К заданиям';
+      decCraftSource.onclick = () => { closeCard(); showScreen('tasks'); };
       sheetAction = () => { craftLocked(card); return false; };
     } else {
       decCraft.hidden = true;
