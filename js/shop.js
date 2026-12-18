@@ -227,17 +227,24 @@ const STYLE_SUB = { back: 'Рубашка карты', frame: 'Рамка ава
 
 function makeReward(entry, taken = new Set()) {
   if (entry.kind === 'card') {
-    // прототип: эпическая карта — всегда новая (пока есть неоткрытые),
-    // остальные — дубль уже открытой карты
     const rarity = entry.alt && Math.random() * 100 < entry.altChance ? entry.alt : entry.rarity;
     const all = CARD_ROSTER.filter((c) => cardRarity(c) === rarity && !taken.has(c.name));
     const owned = ownedCardNames();
     const fresh = all.filter((c) => !owned.has(c.name));
-    const pool = rarity === 'purple' ? fresh : all.filter((c) => owned.has(c.name));
+    // В основной версии сохраняется прежнее демо: эпические — новые, обычные
+    // и редкие — повторные. В 2.1 выпадает любая карта редкости сундука:
+    // новая открывается, а за уже открытую выдаются осколки.
+    let pool;
+    if (isDecember()) pool = all;
+    else pool = rarity === 'purple' ? fresh : all.filter((c) => owned.has(c.name));
     const card = pick(pool.length ? pool : all);
     taken.add(card.name);
     const dup = owned.has(card.name);
-    return { kind: 'card', rarity, card, dup, dupCoins: dup ? DUP_COINS[rarity] : 0 };
+    return {
+      kind: 'card', rarity, card, dup,
+      dupCoins: dup && !isDecember() ? DUP_COINS[rarity] : 0,
+      dupShards: dup && isDecember() ? DEC_SHARD_REWARD[rarity] : 0,
+    };
   }
   if (entry.kind === 'coins') {
     const amount = Math.round((entry.min + Math.random() * (entry.max - entry.min)) / 10) * 10;
@@ -414,7 +421,7 @@ const shopDetailSheet = bottomSheet(shopDetailEl, document.getElementById('shopD
 const PRIZE_ART = { coins: 'coins', tokens: 'keys', bonus: 'bonus', frame: 'styles' };
 const CARD_PRIZE_SUB = { purple: 'Редкая или эпическая', blue: 'Обычная или редкая', green: 'Обычная' };
 function prizeText(e) {
-  if (e.kind === 'card') return ['Карта', CARD_PRIZE_SUB[e.rarity], 'is-text'];
+  if (e.kind === 'card') return [isDecember() ? 'Карта или осколки' : 'Карта', CARD_PRIZE_SUB[e.rarity], 'is-text'];
   if (e.kind === 'coins') return ['Монеты', `${e.min} — ${e.max} шт.`];
   if (e.kind === 'tokens') return ['Ключи', `${e.min} — ${e.max} шт.`];
   if (e.kind === 'frame') return ['Оформление', 'Рубашка, рамка, аватар или статус', 'is-text'];
@@ -433,8 +440,8 @@ function rewardPreview(e) {
 // (Figma 16908:29698 «Подсказка в наградам»)
 function prizeTip(key) {
   return {
-    'card-green': 'Обычная карта. Если такая уже есть, дубль превратится в монеты',
-    'card-blue': 'Обычная или редкая карта. Если такая уже есть, дубль превратится в монеты',
+    'card-green': isDecember() ? 'Обычная карта откроется в коллекции. Осколки её редкости можно использовать для создания карт' : 'Обычная карта. Если такая уже есть, дубль превратится в монеты',
+    'card-blue': isDecember() ? 'Обычная или редкая карта. Осколки этих редкостей можно использовать для создания карт' : 'Обычная или редкая карта. Если такая уже есть, дубль превратится в монеты',
     'card-purple': 'Редкая или эпическая карта',
     coins: 'Монеты, за которые открываются обычный и редкий сундуки',
     tokens: 'Ключи, которые открывают эпический сундук',
@@ -511,17 +518,20 @@ function shopFaq() {
   const ranges = LOOTBOXES.map((box) => {
     const t = box.table.find((e) => e.kind === 'tokens');
     const c = box.table.find((e) => e.kind === 'coins');
-    return `${box.name}: ключи ${t.min}–${t.max}, монеты ${c.min}–${c.max}.`;
+    const parts = [];
+    if (t) parts.push(`ключи ${t.min}–${t.max}`);
+    if (c) parts.push(`монеты ${c.min}–${c.max}`);
+    return `${box.name}: ${parts.join(', ')}.`;
   }).join('<br>');
   const limits = LOOTBOXES.map((box) => `${box.short.toLowerCase()} — ${box.limit}`).join(', ');
   return [
-    ['Как получить новые карты?', 'Карты не продаются напрямую — они выпадают только из сундуков. Чем дороже сундук, тем реже карта внутри.'],
+    ['Как получить новые карты?', isDecember() ? 'Карты выпадают из сундуков. Ещё их можно создать за осколки в разделе «Карты».' : 'Карты не продаются напрямую — они выпадают только из сундуков. Чем дороже сундук, тем реже карта внутри.'],
     ['Чем отличаются сундуки?', 'Обычный и редкий открываются за монеты, эпический — за ключи. Из обычного выпадает обычная карта, из редкого — редкая или обычная, из эпического — эпическая или редкая.'],
-    ['Что выпадет из сундука?', `Четыре награды гарантированно: карта, ключи, монеты и стиль — рамка аватара или рубашка колоды. Пятая — бонус от партнёров — выпадает с шансом: ${bonus}.`],
+    ['Что выпадет из сундука?', isDecember() ? 'Внутри могут быть карта или осколки, ключи, монеты, оформление и бонус от партнёров. Состав и шансы показаны в карточке каждого сундука.' : `Четыре награды гарантированно: карта, ключи, монеты и стиль — рамка аватара или рубашка колоды. Пятая — бонус от партнёров — выпадает с шансом: ${bonus}.`],
     ['Сколько ключей и монет внутри?', ranges],
     ['Где взять ключи?', 'Они выпадают из каждого сундука и даются за сундуки на шкале в разделе «Задания».'],
     ['Сколько сундуков можно открыть за день?', `У каждого сундука свой лимит: ${limits}. Он обновляется каждый день в полночь — до обновления на сундуке виден таймер.`],
-    ['Куда попадают награды?', 'Карты — в коллекцию в разделе «Карты», монеты и ключи — в баланс, бонусы — в раздел «Бонусы», стили — в настройки профиля.'],
+    ['Куда попадают награды?', isDecember() ? 'Карты и осколки — в раздел «Карты», монеты и ключи — в баланс, бонусы — в раздел «Призы», стили — в настройки профиля.' : 'Карты — в коллекцию в разделе «Карты», монеты и ключи — в баланс, бонусы — в раздел «Бонусы», стили — в настройки профиля.'],
     ['Что такое бонус?', 'Предложение от партнёров: кешбэк, скидка или бесплатная доставка. Его можно активировать в разделе «Бонусы».'],
   ];
 }
@@ -627,9 +637,18 @@ function fitRewards() {
   lbTitleEl.style.marginTop = '';
   lbRewardsEl.style.transform = '';
   lbRewardsEl.style.marginBottom = '';
+  lbRewardsEl.style.maxHeight = '';
+  lbRewardsEl.classList.remove('is-scrollable');
   const h = lbRewardsEl.offsetHeight;
   const avail = lbClaimEl.offsetTop - lbRewardsEl.offsetTop - 16;
-  if (h > avail && h) {
+  if (isDecember()) {
+    // Плитки не уменьшаем: при пяти и более наградах список прокручивается,
+    // а новые ячейки подъезжают к видимой области во время раскрытия.
+    if (h > avail && h) {
+      lbRewardsEl.style.maxHeight = `${Math.max(148, avail)}px`;
+      lbRewardsEl.classList.add('is-scrollable');
+    }
+  } else if (h > avail && h) {
     lbScale = Math.max(0.6, avail / h);
     lbRewardsEl.style.transform = `scale(${lbScale})`;
     lbRewardsEl.style.marginBottom = `${-h * (1 - lbScale)}px`;
@@ -637,7 +656,8 @@ function fitRewards() {
   // заголовок «Награды» и сетка — по центру между крестиком и «Забрать»
   const top = lbCloseEl.offsetTop + lbCloseEl.offsetHeight + 8;
   const bottom = lbClaimEl.offsetTop - 16;
-  const content = lbRewardsEl.offsetTop + h * lbScale - lbTitleEl.offsetTop;
+  const visibleHeight = isDecember() ? Math.min(h, Math.max(148, avail)) : h * lbScale;
+  const content = lbRewardsEl.offsetTop + visibleHeight - lbTitleEl.offsetTop;
   const free = bottom - top - content;
   if (free > 0) lbTitleEl.style.marginTop = `${Math.round(top + free / 2)}px`;
 }
@@ -646,6 +666,9 @@ function fitRewards() {
 // внизу название 13/600 и подпись 11/400 #9299a2; бонус — 268×124, текст
 // 17/600 слева, подарок 120×90 справа внизу; дубль — «Уже есть / + N монет»
 function rewardCellHTML(r) {
+  if (isDecember() && r.kind === 'card' && r.dup) {
+    return `<div class="lb-cell lb-cell-shards" data-rarity="${r.rarity}"><div class="lb-cell-art"><img class="lb-shard-img" src="${decShardAsset(r.rarity)}" alt=""></div><p class="lb-cell-title">Осколки</p><span class="lb-cell-sub">+ ${r.dupShards} шт.</span></div>`;
+  }
   if (r.kind === 'bonus') {
     return `<div class="lb-cell is-bonus"><p class="lb-bonus-title">${r.name}</p><img class="lb-bonus-img" src="assets/v2-prize-gift.png" alt=""></div>`;
   }
@@ -853,6 +876,17 @@ function lbOpen(tl, t) {
 }
 
 // 5. подарки вылетают из открытого сундука и встают на свои места в сетке
+function decRevealCell(cell) {
+  if (!isDecember() || !lbRewardsEl.classList.contains('is-scrollable')) return;
+  const top = cell.offsetTop;
+  const bottom = top + cell.offsetHeight;
+  if (bottom > lbRewardsEl.scrollTop + lbRewardsEl.clientHeight) {
+    lbRewardsEl.scrollTo({ top: bottom - lbRewardsEl.clientHeight + 4, behavior: lbSkip ? 'instant' : 'smooth' });
+  } else if (top < lbRewardsEl.scrollTop) {
+    lbRewardsEl.scrollTo({ top: Math.max(0, top - 4), behavior: lbSkip ? 'instant' : 'smooth' });
+  }
+}
+
 function lbFlyOut(tl, t, box, rewards, cells) {
   const [mx, my] = LB_XL[box.id].mouth;
   const xl = lbBoxEl.getBoundingClientRect();
@@ -869,6 +903,7 @@ function lbFlyOut(tl, t, box, rewards, cells) {
     const dx = (ox - (r.left + r.width / 2)) / lbScale;
     const dy = (oy - (r.top + r.height / 2)) / lbScale;
     const at = t + 120 + i * 170;
+    tl.call(() => decRevealCell(cell), at);
     tl.add(cell, {
       keyframes: {
         '0%': { x: dx, y: dy, scale: 0.15, opacity: 0 },
@@ -947,6 +982,7 @@ async function playLootbox(box, list) {
   lbOverlayEl.style.opacity = '';
   // сетка наград рисуется сразу (невидимой) — пути вылета считаются от неё
   lbRewardsEl.innerHTML = rewards.map(rewardCellHTML).join('');
+  lbRewardsEl.scrollTop = 0;
   lbRewardsEl.querySelectorAll('[data-frame-id]').forEach((el) => COSMETICS24.applyFrame(el, el.dataset.frameId));
   const cells = Array.from(lbRewardsEl.children);
   cells.forEach((c) => { c.style.opacity = '0'; });
@@ -968,15 +1004,28 @@ async function playLootbox(box, list) {
   lbTimeline = null;
   lbTitleEl.classList.add('is-visible');
 
-  // первый дубль в жизни — объясняем механику тултипом над ячейкой
-  const dupCell = cells.find((c) => c.classList.contains('is-dup'));
-  if (dupCell && !storageGet(DUP_TIP_KEY)) {
-    storageSet(DUP_TIP_KEY, '1');
-    Tooltip24.show(dupCell, {
-      title: 'Дубль превращается в монеты',
-      text: 'Такая карта у вас уже есть, поэтому вместо неё вы получаете монеты.',
-      width: 260,
-    });
+  // Первые осколки объясняем без понятия «дубль». В основной версии остаётся
+  // прежняя подсказка о превращении повторной карты в монеты.
+  if (isDecember()) {
+    const shardCell = cells.find((c) => c.classList.contains('lb-cell-shards'));
+    if (shardCell && !storageGet('v21december.shardTipSeen')) {
+      storageSet('v21december.shardTipSeen', '1');
+      Tooltip24.show(shardCell, {
+        title: 'Осколки для новых карт',
+        text: 'Собирайте осколки и создавайте из них карты в разделе «Карты».',
+        width: 260,
+      });
+    }
+  } else {
+    const dupCell = cells.find((c) => c.classList.contains('is-dup'));
+    if (dupCell && !storageGet(DUP_TIP_KEY)) {
+      storageSet(DUP_TIP_KEY, '1');
+      Tooltip24.show(dupCell, {
+        title: 'Дубль превращается в монеты',
+        text: 'Такая карта у вас уже есть, поэтому вместо неё вы получаете монеты.',
+        width: 260,
+      });
+    }
   }
 
   applyRewards(rewards);
@@ -997,8 +1046,8 @@ async function playLootbox(box, list) {
   const coinsBox = visible(document.querySelector('.shop-balance[data-balance="coins"]')) || tab('shop');
   const tokensBox = visible(document.querySelector('.shop-balance[data-balance="tokens"]')) || tab('shop');
   // у дубля улетают только монеты «+ N монет», карта гаснет вместе с экраном
-  const artOf = (cell, r) => cell.querySelector(r.kind === 'bonus' ? '.lb-bonus-img' : r.dup ? '.lb-cell-sub' : '.lb-cell-art');
-  const lifted = cells.map((cell, i) => liftReward(artOf(cell, rewards[i]), rewards[i].dup));
+  const artOf = (cell, r) => cell.querySelector(r.kind === 'bonus' ? '.lb-bonus-img' : r.dup && !isDecember() ? '.lb-cell-sub' : '.lb-cell-art');
+  const lifted = cells.map((cell, i) => liftReward(artOf(cell, rewards[i]), rewards[i].dup && !isDecember()));
   renderShop();
   const fade = anime.animate(lbOverlayEl, { opacity: [1, 0], duration: 300, ease: A24.EASE.in }).then(() => {
     lbOverlayEl.classList.remove('is-open');
@@ -1011,6 +1060,11 @@ async function playLootbox(box, list) {
   });
   await Promise.all([fade, ...rewards.map((r, i) => {
     const delay = 250 + i * 200;
+    if (isDecember() && r.kind === 'card' && r.dup) {
+      return flyReward(lifted[i], decShardTarget(r.rarity), delay).then(() => {
+        decAddShards(r.rarity, r.dupShards);
+      });
+    }
     if (r.kind === 'coins' || (r.kind === 'card' && r.dup)) {
       const amount = r.kind === 'coins' ? r.amount : r.dupCoins;
       return flyReward(lifted[i], coinsBox, delay).then(() => {

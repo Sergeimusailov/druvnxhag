@@ -12,6 +12,8 @@
   const sheetBtn = document.getElementById('cardSheetBtn');
   const sheetHint = document.getElementById('cardSheetHint');
   const sheetLock = document.getElementById('cardSheetLock');
+  const decCraft = document.getElementById('decCraft');
+  const decCraftSource = document.getElementById('decCraftSource');
 
   let deck = getSavedDeckNames().filter((name) => CARD_ROSTER.some((c) => c.name === name));
   let sheetAction = null;
@@ -221,6 +223,8 @@
     sheetCard.dataset.card = card.name;
     sheet.classList.remove('is-locked-card');
     sheetLock.hidden = true;
+    decCraft.hidden = true;
+    decCraftSource.hidden = true;
     sheetHint.textContent = '';
     sheetBtn.disabled = false;
     sheetBtn.classList.remove('is-remove');
@@ -240,8 +244,32 @@
     sheetShow(sheet, backdrop);
   }
 
+  function craftLocked(card) {
+    const rarity = cardRarity(card);
+    const cost = DEC_CRAFT_COST[rarity];
+    if (decShardBalance(rarity) < cost) return;
+    decAddShards(rarity, -cost);
+    unlockCard(card.name);
+    sheetBtn.disabled = true;
+    decCraftSource.hidden = true;
+    document.getElementById('cardSheetLockTitle').textContent = 'Карта создана';
+    document.getElementById('cardSheetLockText').textContent = 'Теперь её можно добавить в колоду';
+    sheetHint.textContent = '';
+    sheetCard.querySelector('.card-lock')?.remove();
+    sheetCard.classList.remove('is-locked');
+    sheetCard.classList.add('dec-crafted');
+    decCraft.hidden = true;
+    window.setTimeout(() => {
+      closeCard();
+      sheetCard.classList.remove('dec-crafted');
+      render();
+    }, 700);
+  }
+
   // закрытая карта — та же шторка: карта с замком, заголовок и текст из
-  // lockedTip(), большая кнопка во всю ширину ведёт в задания или магазин
+  // lockedTip(), большая кнопка во всю ширину ведёт в задания или магазин.
+  // В 2.1 основная кнопка создаёт карту за осколки, а переход к источнику
+  // получения остаётся второстепенным действием.
   function openLocked(card) {
     const tip = lockedTip(card);
     sheetTitle.textContent = card.name;
@@ -251,12 +279,36 @@
     sheet.classList.add('is-locked-card');
     sheetLock.hidden = false;
     document.getElementById('cardSheetLockTitle').textContent = tip.title;
-    document.getElementById('cardSheetLockText').textContent = tip.text;
     sheetHint.textContent = '';
-    sheetBtn.disabled = false;
+    decCraftSource.hidden = true;
+    decCraftSource.onclick = null;
+    if (isDecember()) {
+      const rarity = cardRarity(card);
+      const balance = decShardBalance(rarity);
+      const cost = DEC_CRAFT_COST[rarity];
+      const color = RARITIES[rarity].color;
+      document.getElementById('cardSheetLockText').textContent = 'Создайте её из осколков или получите другим способом';
+      decCraft.hidden = false;
+      decCraft.style.setProperty('--craft-color', color);
+      decCraft.innerHTML = `
+        <div class="dec-craft-balance"><img src="${decShardAsset(rarity)}" alt=""><b>${balance} / ${cost}</b><span>осколков</span></div>
+        <div class="dec-craft-track" aria-label="Прогресс создания"><span class="dec-craft-fill" style="--craft-progress:${Math.min(100, balance / cost * 100)}%"></span></div>`;
+      sheetCard.style.setProperty('--craft-color', color);
+      sheetBtn.disabled = balance < cost;
+      sheetBtn.innerHTML = `Создать за ${cost}<img class="dec-btn-shard" src="${decShardAsset(rarity)}" alt="">`;
+      if (balance < cost) sheetHint.textContent = `Не хватает ещё ${cost - balance}`;
+      decCraftSource.hidden = false;
+      decCraftSource.textContent = tip.action.label;
+      decCraftSource.onclick = () => { closeCard(); tip.action.onClick(); };
+      sheetAction = () => { craftLocked(card); return false; };
+    } else {
+      decCraft.hidden = true;
+      document.getElementById('cardSheetLockText').textContent = tip.text;
+      sheetBtn.disabled = false;
+      sheetBtn.textContent = tip.action.label;
+      sheetAction = () => { closeCard(); tip.action.onClick(); return false; };
+    }
     sheetBtn.classList.remove('is-remove');
-    sheetBtn.textContent = tip.action.label;
-    sheetAction = () => { closeCard(); tip.action.onClick(); return false; };
     sheetShow(sheet, backdrop);
   }
 

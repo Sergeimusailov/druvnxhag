@@ -159,6 +159,8 @@
           <span></span>
         </div>
 
+        <div class="dec-shards" id="decShards" hidden aria-label="Баланс осколков"></div>
+
         <!-- колода (Figma 12016:123988, неполная — 12081:107721) -->
         <div class="cards-deck">
           <div class="cards-deck-head">
@@ -716,11 +718,13 @@
       <div class="card24 card-sheet-card" id="cardSheetCard"></div>
       <!-- закрытая карта: где её получить (тот же текст, что был в тултипе) -->
       <div class="card-sheet-lock" id="cardSheetLock" hidden><b id="cardSheetLockTitle"></b><span id="cardSheetLockText"></span></div>
+      <div class="dec-craft" id="decCraft" hidden></div>
       <div class="card-sheet-actions">
         <button class="v2-cta card-sheet-btn" id="cardSheetBtn"></button>
         <!-- версия 3: переход в кастомизацию карты -->
         <button class="card-sheet-edit v3-only" id="cardSheetEdit" aria-label="Кастомизация карты"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M15.2 4.2a2.4 2.4 0 0 1 3.4 0l1.2 1.2a2.4 2.4 0 0 1 0 3.4L9.4 19.2 4 20l.8-5.4L15.2 4.2Z" fill="currentColor"/><path d="M13.6 5.8l4.6 4.6" stroke="#1c1c1e" stroke-width="1.6"/></svg></button>
       </div>
+      <button class="dec-craft-source" id="decCraftSource" type="button" hidden></button>
       <p class="card-sheet-hint" id="cardSheetHint"></p>
     </div>
 

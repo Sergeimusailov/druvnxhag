@@ -56,7 +56,7 @@ window.MATCH_GATE = (() => {
   root.innerHTML = `
     <div class="mm24-bg" aria-hidden="true"></div>
     <div class="mm24-bar">
-      <a class="mm24-back" href="${isV3 ? 'v2.html?app=3' : 'v2.html'}" aria-label="Отменить поиск">${BACK_SVG}</a>
+      <a class="mm24-back" href="${appHomeUrl()}" aria-label="Отменить поиск">${BACK_SVG}</a>
       <div class="mm24-title">
         <div class="mm24-title-text">Матч</div>
         <div class="mm24-step" id="mm24Msg" role="status">Ищем соперника</div>

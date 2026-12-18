@@ -16,7 +16,7 @@
 (() => {
   if (document.documentElement.dataset.app === '3') return;
 
-  const HOME = 'v2.html';
+  const HOME = appHomeUrl();
   const LIMIT = 1000;
   const REWARD = { win: 50, loss: 25 };
   const DAY_KEY = 'v2.matchCoinsDay';
@@ -73,7 +73,7 @@
       </button>
     </div>
     <div class="r24-foot">
-      <a class="r24-cta" id="r24Again" href="match.html"></a>
+      <a class="r24-cta" id="r24Again" href="${appMatchUrl()}"></a>
       <a class="r24-flat" href="${HOME}">На главный экран</a>
     </div>
     <div class="bs-backdrop" id="r24Backdrop"></div>

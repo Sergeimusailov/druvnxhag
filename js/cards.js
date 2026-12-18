@@ -78,7 +78,7 @@ function drawPlayerSet() {
 }
 
 const DECK_SIZE = 8;
-const DECK_STORAGE_KEY = 'arena-cards-deck-v1';
+const DECK_STORAGE_KEY = isDecember() ? 'v21december.deck' : 'arena-cards-deck-v1';
 
 // колода на старте: пока игрок ничего не сохранял — первые 8 открытых
 // (не эпических) карт
@@ -165,15 +165,22 @@ function cardRarity(card) {
 // Открытые карты (версия 2, прототип): со старта открыты зелёные, синие
 // и карты из сохранённой колоды; остальные фиолетовые выпадают только из
 // эпического сундука в магазине. Пока без настоящей экономики
-const OWNED_KEY = 'v2.ownedCards';
+const OWNED_KEY = isDecember() ? 'v21december.ownedCards' : 'v2.ownedCards';
 
 function ownedCardNames() {
+  const deck = getSavedDeckNames();
   try {
     const saved = JSON.parse(localStorage.getItem(OWNED_KEY) || 'null');
-    // обычные и редкие открыты всегда (в том числе новые карты из обновлений)
+    if (isDecember()) {
+      const unlocked = Array.isArray(saved) ? saved : [];
+      // В 2.1 на старте открыта только колода: остальные карты выпадают из
+      // сундуков или создаются за осколки.
+      return new Set([...unlocked, ...deck].filter((name) => CARD_ROSTER.some((c) => c.name === name)));
+    }
+    // В основной версии обычные и редкие открыты всегда.
     if (Array.isArray(saved)) return new Set([...saved, ...CARD_ROSTER.filter((c) => cardRarity(c) !== 'purple').map((c) => c.name)]);
   } catch (e) { /* ignore */ }
-  const deck = getSavedDeckNames();
+  if (isDecember()) return new Set(deck.filter((name) => CARD_ROSTER.some((c) => c.name === name)));
   return new Set(CARD_ROSTER.filter((c) => cardRarity(c) !== 'purple' || deck.includes(c.name)).map((c) => c.name));
 }
 

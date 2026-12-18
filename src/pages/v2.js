@@ -7,6 +7,7 @@ import '../../css/tasks.css';
 import '../../css/gifts.css';
 import '../../css/cards-v2.css';
 import '../../css/shop.css';
+import '../../css/december.css';
 import '../../css/v22.css';
 import '../../css/t-ads.css';
 import '../../css/tasks24.css';
